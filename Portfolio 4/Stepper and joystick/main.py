@@ -20,7 +20,7 @@ running = True
 # ----Display----
 i2c = SoftI2C(scl=Pin(21), sda=Pin(20))
 
-WIDTH = const(128)
+WIDTH = const(128)  # Height and width of the display
 HEIGHT = const(64)
 oled = ssd1306.SSD1306_I2C(128, 64, i2c)
 
@@ -48,7 +48,7 @@ min_speed, max_speed = 20, 200    # Full-steps per second
 speeds = [0.0, 0.0]
 
 
-def interrup(pin):
+def interrup(pin):  # When btn is pressed it changes running to False which stop our while loop
     global running
     running = False
 
@@ -120,9 +120,9 @@ try:
                 continue
             steps_per_sec = min_speed + abs(s) * (max_speed - min_speed)
             # This maps the speed fraction to a step frequency in steps_per_sec
-            interval = int(1_000_000 / steps_per_sec)
+            delay = int(1_000_000 / steps_per_sec)
             # Converts freq into a period
-            if time.ticks_diff(now, last_step[i]) >= interval:
+            if time.ticks_diff(now, last_step[i]) >= delay:
                 # checks if enough time has passed since the last step
                 last_step[i] = now
                 # sends the time, when we step
@@ -135,5 +135,4 @@ except KeyboardInterrupt:
     pass
 finally:
     running = False
-    time.sleep_ms(400)
     difDrive.stop()
