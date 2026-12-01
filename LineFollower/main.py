@@ -5,30 +5,22 @@ from stepper_motor import StepperMotor
 import time
 from machine import Timer, Pin
 
-delayLeftMotor = 0.005
-delayRightMotor = 0.005
+startDelayLeftMotor = 0.005
+startDelayRightMotor = 0.005
+slowdownConst = 0.5
+
+left_motor = StepperMotor([0, 1, 2, 3], 0.2, 18000)
+right_motor = StepperMotor([4, 5, 6, 7], 0.2, 18000)
+difDrive = DifferentialDrive(left_motor, right_motor, 0.2, 18000)
 
 sensor1D = DigitalSensorLogger("GP8","digital_Reading1.csv")
 sensor2D = DigitalSensorLogger("GP9","digital_Reading2.csv")
 
 
 def timerInterrupt(timer):
-    global delay
-    if sensor1D.sensor.value() == 0:
-        delayLeftMotor = 0.005
-        #leftMotor.pwm = 0.2
-    else:
-        delayLeftMotor = 0.01
-        #leftMotor.pwm = 0.4
 
-    if sensor2D.sensor.value() == 0:
-        delayRightMotor = 0.005
-        #leftMotor.pwm = 0.2
-    else:
-        delayRightMotor = 0.01
-        #leftMotor.pwm = 0.4
-
-    #print(sensor1D.sensor.value())
+    print(sensor2D.sensor.value())
+    print(sensor1D.sensor.value())
     sensor1D.RAM_storing(timer)
     sensor2D.RAM_storing(timer)
 
@@ -42,13 +34,37 @@ sensor_timer.init(freq=20, mode=Timer.PERIODIC, callback=timerInterrupt)
 ### Pins for different things on the board
 
 # motors
-motor1 = [0,  3,  2,  1 ]
-motor2 = [4,  5,  6,  7 ]
+##motor1 = [0,  3,  2,  1 ]
+#motor2 = [4,  5,  6,  7 ]
 
-leftMotor = StepperMotor(motor2, 0.2, 18_000)
+#leftMotor = StepperMotor(motor2, 0.2, 18_000)
+
+Time_right_step = time.ticks_ms()
+Time_left_step = time.ticks_ms()
+
+while True:
+    if sensor1D.sensor.value() == 0:
+        delayLeftMotor = startDelayLeftMotor
+    else:
+        delayLeftMotor = startDelayLeftMotor / slowdownConst
+
+    if sensor2D.sensor.value() == 0:
+        delayRightMotor = startDelayRightMotor
+    else:
+        delayRightMotor = startDelayRightMotor / slowdownConst
 
 
-leftMotor.move_c("FULL", True, lambda:delayLeftMotor, duration=30)
+    now = time.ticks_ms()
+    if abs(time.ticks_diff(now, Time_right_step)) >= delayLeftMotor*10**3:
+        difDrive.step_once(1,1)
+        Time_right_step = now
+
+    if abs(time.ticks_diff(now, Time_left_step)) >= delayRightMotor*10**3:
+        difDrive.step_once(0,1)
+        Time_left_step = now
+
+
+#leftMotor.move_c("FULL", True, lambda:delayLeftMotor, duration=30)
 
 #leftMotor.move(20,"FULL",True,0.02)
 #difDrive.turn_in_place(sequence="half", angle=280, turn_cw=True, delay=0.005)
