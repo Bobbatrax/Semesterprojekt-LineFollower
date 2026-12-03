@@ -63,6 +63,7 @@ class StepperMotor:
         for output, duty_cycle in zip(self.outputs, step):
             output.duty_u16(int(duty_cycle * 65535 * self.current_pwm()))
 
+
     def stop(self):
         """_Set the PWM duty cycle of all outputs to zero._"""
         # turns off all coils from both motors, by setting their pwm to 0
