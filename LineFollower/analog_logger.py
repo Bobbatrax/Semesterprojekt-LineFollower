@@ -23,7 +23,7 @@ class AnalogSensorLogger:
             # Writes the value to the csv-file
             for i in range(len(self.readings)):
                 log_file.write(f"{self.readings[i]}\n")
-                print(self.sensor.read_u16())
+                #print(self.sensor.read_u16())
 
     def clear_log(self):
         with open(self.filename, "w") as log_file:
