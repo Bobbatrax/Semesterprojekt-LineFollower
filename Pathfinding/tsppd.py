@@ -1,203 +1,117 @@
-# SKREVET MED HJÆLP FRA CLAUDE AI
-# - MALTE
-
-
-
-#############################################################################
-#####                           Prerequisites                           #####
-############################################################################# 
-
-# import ajacencylist and dijkstra pathfinding algorithm
 import adjacency as adj, dijkstra as dpa
 import time
 
-# example usage of dijkstra
-print(dpa.dijkstra(adj.adjlist, "WP", "RP"))
+# konstants
+PCAP = 10 # package capacity, how many packages can the robot hold at once
+PICKUP = ["RP", "WP"]
+DROPOFF_RED = ["R1", "R2", "R3", "R4", "R5"]
+DROPOFF_WHITE = ["W1", "W2", "W3", "W4", "W5"]
+MUST_VISIT = ["ST"] + PICKUP + DROPOFF_RED + DROPOFF_WHITE # all key locations
 
-current = []        # which of the 13 key nodes the robot is at
-delivered = []      # which of the 10 delivery spots are done 
-picked_white = []   # how many white packages have been picked up so far (0-5)
-picked_red = []     # how many red packages have been picked up so far (0-5)
-CAPACITY = 5       # package capacity, between 1 and 10
+# computing all distances and all routes from each key node (to save computing time later)
+key_routes = {} # dict of routes
+key_route_dists = {} # dict of distances
 
-#############################################################################
-#####                Distance table for the 13 key nodes                #####
-#############################################################################
+for start in MUST_VISIT:    # for every start node
+    for end in MUST_VISIT:  # paired with every end node
+        if start == end:
+            key_routes[start, end] = [start]
+            key_route_dists[start, end] = 0
+            continue        
+        # find the shortest path and dist
+        key_route_dists[start, end], key_routes[start, end] = dpa.dijkstra(adj.adjlist, start, end)
 
-# upper-case var names define them as constants, they cannot be altered later
-START = "ST"
-WHITE_PICK, RED_PICK = "WP", "RP"
-WHITE_SPOTS = ["W1", "W2", "W3", "W4", "W5"]
-RED_SPOTS   = ["R1", "R2", "R3", "R4", "R5"]
-# all key locations
-KEY = [START, WHITE_PICK, RED_PICK] + WHITE_SPOTS + RED_SPOTS
-
-dist = {} # all distances between all nodes
-paths = {} # all routes between all nodes
-
-for a in KEY:
-    for b in KEY:
-        if a == b:
-            dist[a, b] = 0
-            paths[a, b] = [a]
-        else:
-            dist[a, b], paths[a, b] = dpa.dijkstra(adj.adjlist, a, b)
-
-best_total = float("inf")   # shortest full route found so far
-best_stops = []             # the stops of that route
-
-
-
-#############################################################################
-##### The search function for brute-forcing the shortest possible path. #####
-#############################################################################
-
-# At any given time the robot has 4 options.
-# 1. pick up a white package
-# 2. pick up a red package
-# 3. deliver a white package to an undelivered spot
-# 4. deliver a red package to an undelivered spot
-#
-# The search function is a recursive function that is very time consuming to run
-# the runtimes for 1-5 packages/spots of each color can be found after the search function
-# it goes trough all possible options at all possible steps in the process.
-# in the end it returns the route with the shortest total distance
-
-# debugging for search function
+# search variables
+shortest_dist = float("inf") # the shortest total dist found so far (of a full route)
+shortest_dist_route = [] # the route in question ^
 calls = 0
 last = time.time()
 
-def search(current, white_left, red_left, carry_w, carry_r,
-           white_spots_left, red_spots_left, so_far, stops):
-    """_Function for finding the shortest route by brute force_
+# logic behind the recursive search function
+""" 
+The algorithm has 4 options to choose from at every step in the process:
+ 1. Pick up a red package
+ 2. Pick up a white package
+ 3. drop off a red package to a red package delivery node
+ 4. drop off a white package to a white package delivery node
+it cannot drop off a package if it has no packages
+it cannot pick up a package if there are no more packages left to pick up
+The algorithm simply begins from the START node and tries every possible combination of choises
+saving the fastest route found so far with every new attempt, it does this until it has exausted all options
+and the fastest possible route is found, by way of bruteforcing.
+"""
 
-    Args:
-        current (_string_): _The node the robot is currently at_
-        white_left (_int_): _The amount of white packages left_
-        red_left (_int_): _The amount of red packages left_
-        carry_w (_int_): _The amount of white packages the robot is carrying_
-        carry_r (_int_): _The amount of red packages the robot is carrying_
-        white_spots_left (_list_): _A list of the white delivery nodes yet to have a package delivered_
-        red_spots_left (_list_): _A list of the red delivery nodes yet to have a package delivered_
-        so_far (_float_): _The current distance traveled_
-        stops (_list_): _A List of nodes visited_
-    """
-    
-    global best_total, best_stops, calls, last
+# recursive search function
+def search(cur_pos, w_left, r_left, w_carry, r_carry, w_undlvrd, r_undlvrd, cur_dist, cur_route):
+    global shortest_dist, shortest_dist_route, calls, last
+    calls += 1
+    if calls % 10_000_000 == 0:
+        print(calls, shortest_dist, round(time.time() - last, 1), "s")
 
-    # debugging to track the search mid run
-    calls += 1 # iteration counter
-
-    # every 1.000.000 iterations print the debug data
-    if calls % 1_000_000 == 0:
-        # prints the amount of iterations, the shortest route dist so far and the time elapsed.
-        print(calls, best_total, round(time.time() - last, 1), "s")
-
-    # Stop early if this route is already longer than the best one found
-    if so_far >= best_total:
+    if cur_dist >= shortest_dist:
         return
 
-    # Everything delivered: add the trip home and compare
-    if not white_spots_left and not red_spots_left:
-        total = so_far + dist[current, START]
-        if total < best_total:
-            best_total = total
-            best_stops = stops
+    if not w_undlvrd and not r_undlvrd:
+        dist = cur_dist + key_route_dists[cur_pos, "ST"]
+        if dist < shortest_dist:
+            shortest_dist = dist
+            shortest_dist_route = cur_route
         return
 
-    # if the robot doe not have room
-    has_room = carry_w + carry_r < CAPACITY
+    # does the robot have room to pick up more packages?
+    has_room = w_carry + r_carry < PCAP
 
-    # 1. Pick up a white package
-    if white_left > 0 and has_room:
-        search(WHITE_PICK, 
-               white_left - 1, # now there is one less WHITE package to pick up
-               red_left, 
-               carry_w + 1, # now carrying one more WHITE package
-               carry_r,
-               white_spots_left, 
-               red_spots_left,
-               so_far + dist[current, WHITE_PICK], 
-               stops + [WHITE_PICK])
+    ### Pick up can only happen if there is room and there are white spots left to deliver, otherwise it would be pointless
+    # option 1: pick up a white package 
+    if w_left and has_room:
+        search("WP", w_left-1, r_left, w_carry+1, r_carry, w_undlvrd, r_undlvrd, 
+               cur_dist + key_route_dists[cur_pos, "WP"], cur_route + ["WP"])
 
-    # 2. Pick up a red package
-    if red_left > 0 and has_room:
-        search(RED_PICK, 
-               white_left, 
-               red_left - 1, # now there is one less RED package to pick up
-               carry_w, 
-               carry_r + 1, # now carrying one more RED package
-               white_spots_left, 
-               red_spots_left,
-               so_far + dist[current, RED_PICK],
-               stops + [RED_PICK])
+    # option 2: pick up a red package
+    if r_left and has_room:
+        search("RP", w_left, r_left-1, w_carry, r_carry+1, w_undlvrd, r_undlvrd,
+               cur_dist + key_route_dists[cur_pos, "RP"], cur_route + ["RP"])
 
-    # 3. Deliver a white package to any unused white spot
-    if carry_w > 0:
-        for spot in white_spots_left:
-            others = [s for s in white_spots_left if s != spot]
-            search(spot, 
-                   white_left, 
-                   red_left, 
-                   carry_w - 1, # now carrying one less WHITE package
-                   carry_r,
-                   others, 
-                   red_spots_left,
-                   so_far + dist[current, spot], 
-                   stops + [spot])
-
-    # 4. Deliver a red package to any unused red spot
-    if carry_r > 0:
-        for spot in red_spots_left:
-            others = [s for s in red_spots_left if s != spot]
-            search(spot, 
-                   white_left, 
-                   red_left, 
-                   carry_w, 
-                   carry_r - 1, # now carrying one less RED package
-                   white_spots_left, 
-                   others,
-                   so_far + dist[current, spot], 
-                   stops + [spot])
+    ### Drop off can only happen if the robot is carrying packages    
+    # option 3: drop off a white package
+    if w_carry:
+        for node in w_undlvrd:
+            leftover = [n for n in w_undlvrd if n != node]
+            search(node, w_left, r_left, w_carry-1, r_carry, leftover, r_undlvrd,
+                   cur_dist + key_route_dists[cur_pos, node], cur_route + [node])
+            
+    # option 4: drop off a white package
+    if r_carry:
+        for node in r_undlvrd:
+            leftover = [n for n in r_undlvrd if n != node]
+            search(node, w_left, r_left, w_carry, r_carry-1, w_undlvrd, leftover,
+                   cur_dist + key_route_dists[cur_pos, node], cur_route + [node])
 
 
-
-#############################################################################
-#####                      Finally build the route                      #####
-#############################################################################
-
-def build_route():
-    route = [START] # always begin in start node
-    cur = START     # current node
-
-    for target in best_stops:
-        route += paths[cur, target][1:]
-        cur = target
-    route += paths[cur, START][1:]
-    print(route)
-
-
-
-#############################################################################
-#####                         Running the search                        #####
-#############################################################################
-
-# Start: at ST, 5 white and 5 red waiting, carrying nothing, all spots open
+### find the route from the search
+# first save the timestamp before running the function
 t = time.time()
-search(START, 5, 5, 0, 0, WHITE_SPOTS[:5], RED_SPOTS[:5], 0, [])
-print(time.time() - t, "seconds")
-build_route()
+search("ST", 5, 5, 0, 0, DROPOFF_WHITE, DROPOFF_RED, 0, [])
+# then print how long it took to find the best route
+elapsed = (time.time() - t)
+print(elapsed, "Seconds", "or", elapsed / 60, "Minutes")
 
-# 2 red and white packages, 2 red and white delivery spots: 0.00119s runtime
-# 3 red and white packages, 3 red and white delivery spots: 0.05863s runtime
-# 4 red and white packages, 4 red and white delivery spots: 3.32421s runtime
-# 5 red and white packages, 5 red and white delivery spots: 658.970s runtime (11 ish min)
+# build the final route with all the nodes inbetween the key nodes 
+# (shortest_dist_route is a list only of key nodes)
+route = ["ST"] 
+cur = "ST" 
 
+for node in shortest_dist_route:
+    route += key_routes[cur, node][1:]   # [1:] is a technique called slicing, it returns the list but without the first element
+    cur = node                           # we do this to avoid start- and end-nodes overlapping in the final list
+route += key_routes[cur, "ST"][1:]       # then we add the path from end to start again
+print(route)
 
-# result of running the search with a capacity of 10 packages at once.
-# total distance of 2773.5 cm traveled
+# with 10 package capacity
 fastest_route_10 = ['ST', 'A', 'B', 'C', 'WP', 'C', 'B', 'W1', 'B', 'A', 'M', 'L', 
                  'K', 'Q', 'R', 'RP', 'R', 'S', 'I', 'R3', 'I', 'H', 'R2', 'H', 
                  'gh1', 'G', 'W3', 'G', 'fg2', 'fg1', 'F', 'W2', 'F', 'E', 'D', 
                  'R1', 'D', 'E', 'L', 'K', 'Q', 'P', 'R4', 'P', 'O', 'W4', 'O', 
                  'N', 'W5', 'N', 'R5', 'N', 'M', 'A', 'ST']
+
+
