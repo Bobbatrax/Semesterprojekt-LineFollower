@@ -1,6 +1,8 @@
 from digital_logger import DigitalSensorLogger
 from differential_drive import DifferentialDrive
 from stepper_motor import StepperMotor
+#from Pathfinding.tsppd import fastest_route_10
+#from Pathfinding.adjacency import adjlist
 import time
 import gc
 from machine import Timer, Pin
@@ -43,11 +45,10 @@ Time_left_step = time.ticks_ms()
 running = True
 while running:
 
-    # print(sensor1D.sensor.value())
-    # print(sensor2D.sensor.value())
-    # print(sensor3D.sensor.value())
-    # print(sensor4D.sensor.value())
-    # print(sensor5D.sensor.value())
+    print("1D: ",sensor1D.sensor.value())
+    print("2D: ",sensor2D.sensor.value())
+    print("4D: ",sensor4D.sensor.value())
+    print("5D: ",sensor5D.sensor.value())
 
 
     delayLeftMotor = startDelay
@@ -59,15 +60,11 @@ while running:
     if sensor4D.sensor.value() == 1:
         delayRightMotor /= innerSlowdownConst
 
-    # if sensor5D.sensor.value() == 1:
-    #     #print("Left intersection detected")
-    #     difDrive.move_dist("half", 50, True, 0.005)
-    #     difDrive.turn_in_place("half", 180, True, 0.005)
-
-    # if sensor1D.sensor.value() == 1:
-    #     #print("Right intersection detected")
-    #     difDrive.move_dist("half", 50, True, 0.005)
-    #     difDrive.turn_in_place("half", 180, False, 0.005)
+    if sensor5D.sensor.value() == 1 or sensor1D.sensor.value() == 1:
+        difDrive.stop()
+        time.sleep(0.5)
+        #difDrive.move_dist("half", 50, True, 0.005)
+        difDrive.turn_in_place("half", 360, True, 0.005)
 
     now = time.ticks_ms()
 
@@ -80,16 +77,3 @@ while running:
         difDrive.step_once(1,1)
         Time_left_step = now
     gc.collect()
-
-time.sleep(100)
-#leftMotor.move_c("FULL", True, lambda:delayLeftMotor, duration=30)
-
-#leftMotor.move(20,"FULL",True,0.02)
-#difDrive.turn_in_place(sequence="half", angle=280, turn_cw=True, delay=0.005)
-
-#difDrive.turn_in_place(sequence="half", angle=180, turn_cw=False, delay=0.005)
-
-sensor_timer.deinit() #Stops the timer
-sensor1A.log_reading() #Writes all the data from the RAM onto a csv-file (should only be done once the robot is done)
-sensor2D.log_reading()
-#sensor1A.log_reading()
