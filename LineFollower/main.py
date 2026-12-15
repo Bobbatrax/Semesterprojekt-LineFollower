@@ -7,13 +7,15 @@ import gc
 from machine import Timer, Pin
 
 
+pwm = 0.1
 startDelay = 0.005
-outerSlowdownConst = 0.05
-innerSlowdownConst = 1
+outerSlowdownConst = 0.25
+innerSlowdownConst = 0.75
 
-left_motor = StepperMotor([0, 1, 2, 3], 0.3, 18000)
-right_motor = StepperMotor([4, 5, 6, 7], 0.3, 18000)
+left_motor = StepperMotor([0, 1, 2, 3], pwm, 18000)
+right_motor = StepperMotor([4, 5, 6, 7], pwm, 18000)
 difDrive = DifferentialDrive(left_motor, right_motor, 0.2, 18000)
+
 
 sensor1D = DigitalSensorLogger("GP8","digital_Reading1.csv")
 sensor2D = DigitalSensorLogger("GP9","digital_Reading2.csv")
@@ -50,10 +52,10 @@ Time_left_step = time.ticks_ms()
 
 while True:
 
-    #print(sensor1D.sensor.value())
-    # print(sensor2D.sensor.value())
-    # print(sensor3D.sensor.value())
-    # print(sensor4D.sensor.value())
+    print(sensor1D.sensor.value())
+    print(sensor2D.sensor.value())
+    print(sensor3D.sensor.value())
+    print(sensor4D.sensor.value())
     print(sensor5D.sensor.value())
     #print(sensor1A.sensor.read_u16())
 
@@ -77,7 +79,7 @@ while True:
 
     now = time.ticks_ms()
 
-    print(time.ticks_diff(now, Time_right_step))
+    #print(time.ticks_diff(now, Time_right_step))
     if abs(time.ticks_diff(now, Time_right_step)) >= delayRightMotor*1000:
         difDrive.step_once(0,1)
         Time_right_step = now
