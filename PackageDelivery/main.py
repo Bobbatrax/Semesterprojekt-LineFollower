@@ -40,7 +40,8 @@ sensor5D = DigitalSensorLogger("GP12","digital_Reading5.csv")
 Time_right_step = time.ticks_ms()
 Time_left_step = time.ticks_ms()
 
-while True:
+running = True
+while running:
 
     # print(sensor1D.sensor.value())
     # print(sensor2D.sensor.value())
