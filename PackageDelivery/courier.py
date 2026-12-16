@@ -1,5 +1,6 @@
 from machine import Pin, PWM
 from time import sleep_ms
+import time
 
 class Courier():
     def __init__(self, magnet_switch_pin, servo_pins):
@@ -10,8 +11,8 @@ class Courier():
 
         self.dutys = {
             "top_center" : 4915,
-            "top_left" : 2415,
-            "top_right" : 7415,
+            "top_left" : 1800,
+            "top_right" : 7630,
             "left_out" : 1400,
             "left_in" : 8000,
             "right_out" : 8000,
@@ -26,9 +27,11 @@ class Courier():
         self.top_servo.duty_u16(self.dutys["top_center"])
         sleep_ms(100)
         self.magnet(1)
-        sleep_ms(1500)
+        sleep_ms(2000)
         if package_color.lower() == "red":
-            self.top_servo.duty_u16(self.dutys["top_left"])
+            for i in reversed(range(self.dutys["top_left"], self.dutys["top_center"])):
+                time.sleep_us(80)
+                self.top_servo.duty_u16(i)
         else:
             self.top_servo.duty_u16(self.dutys["top_right"])
         sleep_ms(1000)
@@ -58,10 +61,13 @@ class Courier():
 
 # TEST
 
-#mailman = Courier(8, (9, 10, 11))
+mailman = Courier(22, (28, 27, 26))
 
-#mailman.pick_up("red")
-#mailman.drop_off("red")
+for i in range(5):
+    mailman.pick_up("red")
+    time.sleep(0.5)
+for i in range(5):
+    mailman.drop_off("red")
 
 #servo = PWM(10, freq=50)
 

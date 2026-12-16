@@ -78,7 +78,7 @@ while True:
         delayRightMotor /= outerSlowdownConst
 
     now = time.ticks_ms()
-
+    """
     #print(time.ticks_diff(now, Time_right_step))
     if abs(time.ticks_diff(now, Time_right_step)) >= delayRightMotor*1000:
         difDrive.step_once(0,1)
@@ -88,6 +88,7 @@ while True:
         difDrive.step_once(1,1)
         Time_left_step = now
     gc.collect()
+    """
 
 time.sleep(100)
 #leftMotor.move_c("FULL", True, lambda:delayLeftMotor, duration=30)
