@@ -56,14 +56,14 @@ class Courier():
 
 # TEST
 
-mailman = Courier(8, (9, 10, 11))
+#mailman = Courier(8, (9, 10, 11))
 
 #mailman.pick_up("red")
 #mailman.drop_off("red")
 
-servo = PWM(10, freq=50)
+#servo = PWM(10, freq=50)
 
-mailman.drop_off("red")
+#mailman.drop_off("red")
 
 # limitest = list(range(1000,7000, 100))
 # servo.duty_u16(1500)
