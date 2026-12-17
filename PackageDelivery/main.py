@@ -121,6 +121,12 @@ while running:
                 time.sleep_ms(25)
                 difDrive.turn_in_place('half', 180*2, True, 0.005)
                 robot_angle = (robot_angle + 180) % 360
+                time.sleep_ms(25)
+                difDrive.move_dist('half', pick_up_dist, True, 0.005)
+                time.sleep_ms(25)
+               
+
+                
                 
             elif cur_node in DROPOFF_WHITE or cur_node in DROPOFF_RED:
                 print("Preparing for drop off")
@@ -135,6 +141,10 @@ while running:
                 time.sleep_ms(25)
                 difDrive.turn_in_place('half', 180*2, True, 0.005)
                 robot_angle = (robot_angle + 180) % 360
+                time.sleep_ms(25)
+                difDrive.move_dist('half', pick_up_dist, True, 0.005)
+                time.sleep_ms(25)
+
 
             else: #node_at must be 'ST'
                 for i in range(20):
