@@ -122,7 +122,7 @@ while running:
                 difDrive.turn_in_place('half', 180*2, True, 0.005)
                 robot_angle = (robot_angle + 180) % 360
                 time.sleep_ms(25)
-                difDrive.move_dist('half', pick_up_dist, True, 0.005)
+                difDrive.move_dist('half', pick_up_dist*2, False, 0.005)
                 time.sleep_ms(25)
                
 
@@ -137,15 +137,17 @@ while running:
                 elif node_at in DROPOFF_RED:
                     print("Dropping off a RED package")
                     #packageSystem.drop_off('red')
-                difDrive.move_dist('half', drop_off_dist*2, False, 0.005)
+                difDrive.move_dist('half', drop_off_dist, False, 0.005)
                 time.sleep_ms(25)
                 difDrive.turn_in_place('half', 180*2, True, 0.005)
+                time.sleep(0.5)
                 robot_angle = (robot_angle + 180) % 360
                 time.sleep_ms(25)
-                difDrive.move_dist('half', pick_up_dist, True, 0.005)
-                time.sleep_ms(25)
+                difDrive.move_dist('half', drop_off_dist*2, False, 0.005)
+                time.sleep(0.5)
+                
 
-
+            
             else: #node_at must be 'ST'
                 for i in range(20):
                     difDrive.step_once(0, 1)
