@@ -61,13 +61,13 @@ class Courier():
 
 # TEST
 
-mailman = Courier(22, (28, 27, 26))
+#mailman = Courier(22, (28, 27, 26))
 
-for i in range(5):
-    mailman.pick_up("red")
-    time.sleep(0.5)
-for i in range(5):
-    mailman.drop_off("red")
+#for i in range(5):
+#    mailman.pick_up("red")
+#    time.sleep(0.5)
+#for i in range(5):
+#    mailman.drop_off("red")
 
 #servo = PWM(10, freq=50)
 

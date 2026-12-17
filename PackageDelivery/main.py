@@ -7,6 +7,32 @@ import time
 import gc
 from machine import Timer, Pin
 
+# hardware timer
+
+check_hz = 1000 #checks pr second
+hits_needed = 3
+ignore_time = 2000 #ms
+
+hits = 0
+on_intersection = False
+ignore_until = time.ticks_ms()
+
+def check_sensors(timer):
+    global hits, on_intersection
+    if time.ticks_diff(time.ticks_ms(), ignore_until) < 0:
+        hits = 0
+        return
+    if sensor1D.value() == 1 or sensor5D.value() == 1:
+        hits += 1
+        if hits >= hits_needed:
+            on_intersection = True
+    else:
+        hits = 0
+        return
+
+sensor_timer = Timer()
+sensor_timer.init(freq=check_hz, mode=Timer.PERIODIC, callback=check_sensors)
+
 
 pwm = 0.1
 startDelay = 0.005
@@ -49,6 +75,10 @@ angle_to_dir = {
     180: "left",
     270: "backward"
 }
+pick_up_dist = 7
+drop_off_dist = 12
+cur_time = time.ticks_ms()
+last_intersection_time = 0
 
 i = 0
 running = True
@@ -69,17 +99,55 @@ while running:
     if sensor4D.value() == 1:
         delayLeftMotor /= innerSlowdownConst
 
-    if sensor5D.value() == 1 or sensor1D.value() == 1:
-        print("intersection spottet")
+    if on_intersection:
+        on_intersection = False
+        print("intersection spotted")
         difDrive.stop()
-        time.sleep(1)
+        time.sleep(0.5)
+        node_at = cur_node
 
-        next_node = fastest_route_10[fastest_route_10.index(cur_node)+1]
-        turn_angle = adjlist[cur_node][next_node][1]
+        if not start and node_at in MUST_VISIT:
+            time.sleep(0.25)
+            if not start and node_at in PICKUP:
+                print("Preparing for pick up")
+                difDrive.move_dist('half', pick_up_dist*2, True, 0.005)
+                if node_at == 'WP':
+                    print("Picking up a WHITE package")
+                    #packageSystem.pick_up('white')
+                elif node_at == 'RP':
+                    print("Picking up a RED package")
+                    #packageSystem.pick_up('red')
+                difDrive.move_dist('half', pick_up_dist*2, False, 0.005)
+                time.sleep_ms(25)
+                difDrive.turn_in_place('half', 180*2, True, 0.005)
+                robot_angle = (robot_angle + 180) % 360
+                
+            elif cur_node in DROPOFF_WHITE or cur_node in DROPOFF_RED:
+                print("Preparing for drop off")
+                difDrive.move_dist('half', drop_off_dist*2, True, 0.005)
+                if node_at in DROPOFF_WHITE:
+                    print("Dropping off a WHITE package")
+                    #packageSystem.drop_off('white')
+                elif node_at in DROPOFF_RED:
+                    print("Dropping off a RED package")
+                    #packageSystem.drop_off('red')
+                difDrive.move_dist('half', drop_off_dist*2, False, 0.005)
+                time.sleep_ms(25)
+                difDrive.turn_in_place('half', 180*2, True, 0.005)
+                robot_angle = (robot_angle + 180) % 360
+
+            else: #node_at must be 'ST'
+                for i in range(20):
+                    difDrive.step_once(0, 1)
+                    difDrive.step_once(1, 1)
+                difDrive.turn_in_place('half', 720*3, True, 0.005) # victory circles!
 
         if cur_node != fastest_route_10[-1] or start:
             start = False
+            next_node = fastest_route_10[fastest_route_10.index(cur_node)+1]
+            turn_angle = adjlist[cur_node][next_node][1]
             print(f"moving from {cur_node} to {next_node}, by turning {turn_angle - robot_angle} degrees")
+
             if turn_angle != robot_angle:
                 angle_difference = turn_angle - robot_angle
 
@@ -98,55 +166,16 @@ while running:
                     difDrive.turn_in_place('half', abs(angle_difference)*2, False, 0.005)
             else:
                 difDrive.move_dist('half', 10*2, True, 0.005)
-                        
+
             robot_angle = turn_angle
             cur_node = next_node
             print(f"robot angle is now {robot_angle}")
-            
-            if cur_node in MUST_VISIT:
-                if cur_node in PICKUP:
-                    print("Preparing for pick up")
-                    for i in range(3):
-                        difDrive.step_once(0, 1)
-                        difDrive.step_once(1, 1)
-                    if cur_node == 'WP':
-                        print("Picking up a WHITE package")
-                        #packageSystem.pick_up('white')
-                    elif cur_node == 'RP':
-                        print("Picking up a RED package")
-                        #packageSystem.pick_up('red')
-                    for i in range(3):
-                        difDrive.step_once(0, -1)
-                        difDrive.step_once(1, -1)
-                    time.sleep_ms(25)
-                    difDrive.turn_in_place('half', 360, True, 0.005)
-
-                elif cur_node in DROPOFF_WHITE or cur_node in DROPOFF_RED:
-                    print("Preparing for drop off")
-                    for i in range(3):
-                        difDrive.step_once(0, 1)
-                        difDrive.step_once(1, 1)
-                    if cur_node in DROPOFF_WHITE:
-                        print("Dropping off a WHITE package")
-                        #packageSystem.drop_off('white')
-                    elif cur_node in DROPOFF_RED:
-                        print("Dropping off a RED package")
-                        #packageSystem.drop_off('red')
-                    for i in range(3):
-                        difDrive.step_once(0, -1)
-                        difDrive.step_once(1, -1)
-                    time.sleep_ms(25)
-                    difDrive.turn_in_place('half', 360, True, 0.005)
-
-                else: # cur_node must be 'ST'
-                    for i in range(20):
-                        difDrive.step_once(0, 1)
-                        difDrive.step_once(1, 1)
-                    difDrive.turn_in_place('half', 720*3, True, 0.005) # victory circles!
-
             print("moving along the line again")
-            
+
         time.sleep(0.25)
+        on_intersection = False
+        hits = 0
+        ignore_until = time.ticks_add(time.ticks_ms(), ignore_time)
 
     # stepping
     now = time.ticks_ms()
