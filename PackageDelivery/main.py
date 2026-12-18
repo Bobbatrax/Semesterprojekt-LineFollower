@@ -113,30 +113,29 @@ while running:
                 difDrive.move_dist('half', pick_up_dist*2, True, 0.005)
                 if node_at == 'WP':
                     print("Picking up a WHITE package")
-                    #packageSystem.pick_up('white')
+                    packageSystem.pick_up('red') # should be white but right now only the red chamber is loaded on the robot
                 elif node_at == 'RP':
                     print("Picking up a RED package")
-                    #packageSystem.pick_up('red')
+                    packageSystem.pick_up('red')
                 difDrive.move_dist('half', pick_up_dist*2, False, 0.005)
                 time.sleep_ms(25)
                 difDrive.turn_in_place('half', 180*2, True, 0.005)
                 robot_angle = (robot_angle + 180) % 360
                 time.sleep_ms(25)
                 difDrive.move_dist('half', pick_up_dist*2, False, 0.005)
-                time.sleep_ms(25)
+                time.sleep(0.5)
                
 
                 
-                
-            elif cur_node in DROPOFF_WHITE or cur_node in DROPOFF_RED:
+            elif node_at in DROPOFF_WHITE or node_at in DROPOFF_RED:
                 print("Preparing for drop off")
                 difDrive.move_dist('half', drop_off_dist*2, True, 0.005)
                 if node_at in DROPOFF_WHITE:
                     print("Dropping off a WHITE package")
-                    #packageSystem.drop_off('white')
+                    packageSystem.drop_off('red') # should be white but right now only the red chamber is loaded on the robot
                 elif node_at in DROPOFF_RED:
                     print("Dropping off a RED package")
-                    #packageSystem.drop_off('red')
+                    packageSystem.drop_off('red')
                 difDrive.move_dist('half', drop_off_dist, False, 0.005)
                 time.sleep_ms(25)
                 difDrive.turn_in_place('half', 180*2, True, 0.005)
@@ -147,7 +146,6 @@ while running:
                 time.sleep(0.5)
                 
 
-            
             else: #node_at must be 'ST'
                 for i in range(20):
                     difDrive.step_once(0, 1)
